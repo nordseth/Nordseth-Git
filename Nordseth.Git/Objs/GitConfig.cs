@@ -12,12 +12,14 @@ public class GitConfig
         {
             if (Sections.TryGetValue(new KeyValuePair<string, string?>(section,subSection), out var values))
             {
-                return values.Where(v => v.Item1.Equals(key)).Select(v => v.Item2);
+                return values.Where(v => v.Item1.Equals(key, StringComparison.OrdinalIgnoreCase)).Select(v => v.Item2);
             }
 
             return null;
         }
     }
+
+    private static string EscapeQuoted(string text) => text.Replace("\\", "\\\\").Replace("\"", "\\\"");
 
     public override string ToString()
     {
@@ -26,7 +28,7 @@ public class GitConfig
         {
             if (s.Key.Value != null)
             {
-                writer.AppendLine($"[{s.Key.Key} \"{s.Key.Value}\"]");
+                writer.AppendLine($"[{s.Key.Key} \"{EscapeQuoted(s.Key.Value)}\"]");
             }
             else
             {
@@ -35,7 +37,8 @@ public class GitConfig
 
             foreach (var v in s.Value)
             {
-                writer.AppendLine($"\t{v.Item1} = \"{v.Item2}\"");
+                var value = EscapeQuoted(v.Item2).Replace("\n", "\\n").Replace("\t", "\\t").Replace("\b", "\\b");
+                writer.AppendLine($"\t{v.Item1} = \"{value}\"");
             }
         }
 
