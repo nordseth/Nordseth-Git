@@ -36,6 +36,21 @@ public class RepoTests
     }
 
     [TestMethod]
+    [DataRow("project")]
+    [DataRow("project.git")]
+    public void Repo_Open_BareRepo(string name)
+    {
+        using var fake = new FakeRepo();
+        var path = Path.Combine(fake.WorkDir, name);
+        fake.Git(null, "clone", "--bare", "--no-hardlinks", _scenario.Fake.GitDir, path);
+
+        var repo = new Repo(path);
+
+        Assert.AreEqual(path, repo.RepoPath);
+        Assert.AreEqual(_scenario.Commits[4], repo.GetHead().hash);
+    }
+
+    [TestMethod]
     public void Repo_Open_Invalid()
     {
         var emptyDir = Directory.CreateTempSubdirectory("nordseth-git-tests-");
