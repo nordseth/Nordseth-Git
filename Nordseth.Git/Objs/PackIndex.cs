@@ -39,27 +39,9 @@ public class PackIndex
             throw new InvalidOperationException($"invalid objectId {objectId}");
         }
 
-        // check _fanOutTable for range to scan
         byte firstByte = objectId[0];
-        int count = _fanOutTable[firstByte];
-        if (firstByte == 0 && count == 0)
-        {
-            return null;
-        }
-        else if (firstByte == 0)
-        {
-            return ScanRange(objectId, 0, count);
-        }
-
-        int countBefore = _fanOutTable[firstByte - 1];
-        if (countBefore == count)
-        {
-            return null;
-        }
-        else
-        {
-            return ScanRange(objectId, countBefore, count);
-        }
+        int start = firstByte == 0 ? 0 : _fanOutTable[firstByte - 1];
+        return SearchRange(objectId, start, _fanOutTable[firstByte]);
     }
 
     public byte[]? FindObjectId(int offset)
@@ -77,33 +59,29 @@ public class PackIndex
         return null;
     }
 
-    private int? ScanRange(byte[] objectId, int start, int end)
+    private int? SearchRange(byte[] objectId, int start, int end)
     {
-        // todo: binary search
-        // scan range in _objectNames
-        for (int i = start; i < end; i++)
+        // The v2 index stores object IDs in lexicographic order in [start, end).
+        while (start < end)
         {
-            if (CompareObjectId(_objectIds, i, objectId))
+            int mid = start + (end - start) / 2;
+            int comparison = _objectIds.AsSpan(mid * 20, 20).SequenceCompareTo(objectId);
+            if (comparison == 0)
             {
-                // return value from _offsets
-                return _offsets[i];
+                return _offsets[mid];
+            }
+
+            if (comparison < 0)
+            {
+                start = mid + 1;
+            }
+            else
+            {
+                end = mid;
             }
         }
 
         return null;
-    }
-
-    private bool CompareObjectId(byte[] objectIds, int index, byte[] objectId)
-    {
-        for (int i = 0; i < 20; i++)
-        {
-            if (objectIds[index * 20 + i] != objectId[i])
-            {
-                return false;
-            }
-        }
-
-        return true;
     }
 
     private static int[] ReadOffsets(Stream stream, int objects)
