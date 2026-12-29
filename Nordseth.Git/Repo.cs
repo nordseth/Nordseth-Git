@@ -12,19 +12,14 @@ public class Repo
 
     public Repo(string path)
     {
-        if (path.EndsWith(".git") && Directory.Exists(path))
+        if (!Directory.Exists(path))
         {
-            RepoPath = path;
-        }
-        else if (Directory.Exists(Path.Combine(path, ".git")))
-        {
-            RepoPath = Path.Combine(path, ".git");
-        }
-        else
-        {
-            // todo support .git file with gitdir
             throw new InvalidOperationException($"Cannot find folder {path}");
         }
+
+        // A bare repository has no .git subdirectory and can have any name.
+        var gitDir = Path.Combine(path, ".git");
+        RepoPath = Directory.Exists(gitDir) ? gitDir : path;
 
         ValidateGitFolder(RepoPath);
 
